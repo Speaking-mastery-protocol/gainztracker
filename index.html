@@ -260,7 +260,7 @@ const stepper=(lab,m,by,ph,c='')=>`<div class="lab">${h(lab)}</div><div class="s
 const pick=(lab,m,opts,none)=>`<label for="${eid(m)}">${h(lab)}<select id="${eid(m)}" data-m="${m}" data-r="1">${none==null?'':`<option value="">${h(none)}</option>`}${opts.map(o=>`<option value="${h(o.id)}" ${path(m)===o.id?'selected':''}>${h(o.name)}</option>`).join('')}</select></label>`;
 const err=()=>`<div class="err" role="alert">${h(U.err||'')}</div>`;
 const fail=m=>{U.err=m;render()};
-const dt=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const dt=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{...(d.getFullYear()===new Date().getFullYear()?{weekday:'short'}:{year:'numeric'}),month:'short',day:'numeric'})};
 const clock=t=>{if(!t)return'';let[a,b]=t.split(':').map(Number);return(a%12||12)+':'+String(b).padStart(2,'0')+(a<12?' AM':' PM')};
 const hm=m=>Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
 const TYPES={sets:'Sets and reps',attempts:'Attempts',duration:'Holds',cardio:'Cardio'};
@@ -367,14 +367,14 @@ const cv=pts.map(q=>({t:q.s.start,v:val(q)})).filter(q=>q.v!=null),mx=cv.length?
 return`<h1>${h(x.name)}</h1>${seg('d.m',M)}${mx!=null?`<div class="big" style="text-align:left">${h(fmt(mx))}</div><p>Your best${U.d.prog||Object.values(o).some(Boolean)?' with these filters':''}, over ${cv.length} workout${cv.length===1?'':'s'}${x.type==='attempts'?`. ${life.ok} of ${life.tries} attempts succeeded in all`:''}</p>${chart(cv,fmt)}`:'<p>Nothing recorded for this yet.</p>'}
 ${x.type==='sets'||x.weighted?seg('d.u',[['kg','kg'],['lb','lb']]):''}${x.progs?.length||x.configs?.length?`<div class="two">${x.progs?.length?pick('Progression','d.prog',x.progs,'All'):''}${(x.configs||[]).map(c=>pick(c.name,'d.opts.'+c.id,c.options,'All')).join('')}</div>`:''}
 <h2>Each workout, with its conditions</h2><div class="col">${[...pts].reverse().slice(0,40).map(q=>row(val(q)==null?'Not recorded':fmt(val(q)),dt(q.s.start)+(cond(q.s)?'. '+cond(q.s):'')+(q.s.note?'. '+q.s.note:''),'seOpen',q.s.id)).join('')}</div>`},
-se(){const s=get(U.p.id);if(!s)return V.prog();return`<h1>${h(s.name)}</h1><p>${h(dt(s.start))}, ${hm(Math.max(1,Math.round((s.end-s.start)/60000)))}${cond(s)?'. '+h(cond(s)):''}${s.bw?'. Body weight '+h(s.bw):''}</p>${s.note?`<p>${h(s.note)}</p>`:''}
+se(){const s=get(U.p.id);if(!s)return V.prog();return`<h1>${h(s.name)}</h1><p>${h(dt(s.start))}${s.old&&s.end===s.start?'':', '+hm(Math.max(1,Math.round((s.end-s.start)/60000)))}${cond(s)?'. '+h(cond(s)):''}${s.bw?'. Body weight '+h(s.bw):''}</p>${s.note?`<p>${h(s.note)}</p>`:''}
 ${s.items.map(i=>`<h2>${h(i.name)}${i.planned?` instead of ${h(i.plannedName)}`:''}</h2><div class="log" style="margin:0">${i.entries.map((e,n)=>`<button class="${e.hit?'hit':''}" ${A('editH',i.id+','+n)}>${h(entryText(i,e))}${e.tag?`<br><span style="opacity:.7">${h(e.tag)}</span>`:''}</button>`).join('')||'<p>Nothing logged</p>'}</div>`).join('')}
 <div class="btns">${btn('Edit details','seEdit',s.id)}${btn(U.p.sure?'Tap again to delete':'Delete workout','seDel',s.id,'q')}</div>`},
 sd(){return`<div class="narrow"><h1>Edit details</h1>${field('Name','d.name')}${field('Started','d.st',{t:'datetime-local'})}${field('Ended','d.en',{t:'datetime-local'})}<div class="two">${field('Went to bed','d.bed',{t:'time'})}${field('Woke up','d.wake',{t:'time'})}${field('Temperature °C','d.temp',{n:1})}${field('Humidity %','d.hum',{n:1})}</div>${field('Note','d.note')}${err()}<div class="btns">${btn('Save','sdSave',null,'g')}</div></div>`},
 set(){const c=cfg(),t=U.d.theme??=[...c.theme],ok=t.every(x=>/^#[0-9a-f]{6}$/i.test(x));const low=ok&&(ratio(t[2],t[0])<3);
 return`<div class="narrow"><h1>Settings</h1><h2>Default unit</h2>${seg('d.unit',[['kg','kg'],['lb','lb']])}<h2>Colours</h2><div class="grid">${PRE.map((p,i)=>`<button class="tile ${p.slice(1).join()===c.theme.join()?'on':''}" ${A('preset',i)}><div class="sw"><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i><i style="background:${p[3]}"></i></div><span>${h(p[0])}</span></button>`).join('')}</div>
 <details><summary>Use my own colours</summary><div class="two">${['Primary','Secondary','Accent'].map((n,i)=>field(n,'d.theme.'+i,{ph:'#1B2413'})).join('')}</div>${low?'<p>The accent is hard to read on that primary colour.</p>':''}${btn('Apply colours','hex')}</details>${err()}
-${isApp()?'':`<h2>Use it as an app</h2><p>It opens from your home screen, with or without signal.</p>${btn('Add to your home screen','install')}`}<h2>Your data</h2><p>${canSave?'':'This browser is blocking storage. '}${h({local:'Saved on this device only. Make a backup now and then, and use it to move to another device.',wait:'Connecting to your account copy.',on:'Saved on this device and to your account.'}[state])}</p><div class="col">${btn('Copy history as a table','csv')}<p style="font-size:14px;margin:0">Paste it straight into Google Sheets.</p>${btn('Make a full backup','bk')}<label>Restore a backup file<input id="restore" type="file" accept=".json,application/json"></label></div></div>`}
+${isApp()?'':`<h2>Use it as an app</h2><p>It opens from your home screen, with or without signal.</p>${btn('Add to your home screen','install')}`}<h2>Your data</h2><p>${canSave?'':'This browser is blocking storage. '}${h({local:'Saved on this device only. Make a backup now and then, and use it to move to another device.',wait:'Connecting to your account copy.',on:'Saved on this device and to your account.'}[state])}</p><div class="col">${btn('Copy history as a table','csv')}<p style="font-size:14px;margin:0">Paste it straight into Google Sheets.</p>${btn('Make a full backup','bk')}<label>Restore a backup, or add a history file<input id="restore" type="file" accept=".json,application/json"></label></div></div>`}
 };
 const none=()=>`<div class="empty"><p>No exercises yet. Make your own, or begin with the ones from your notes and change anything you like.</p>${btn('Add my calisthenics list','seed',null,'g')}<div style="height:10px"></div>${btn('Create an exercise','cEx')}</div>`;
 const loadUI=u=>U.d.load==null?`<button class="mini" style="display:block;margin:0 auto" ${A('addLoad')}>+ Weight or assistance</button>`:`${seg('d.sg',[['+','Added'],['-','Assistance']])}${stepper('Weight, '+u,'d.load',u==='lb'?5:2.5,0,'sm')}`;
@@ -413,6 +413,29 @@ function render(){
   saveU();if(!U.sheet)$('[data-focus]')?.focus({preventScroll:true});
 }
 setInterval(()=>{if(U.tm){const w=$('#watch');if(w)w.textContent='Stop '+L.time((Date.now()-U.tm)/1000)}},250);
+
+/* ---------- Adding old workouts from a history file ---------- */
+// Old workouts join the exercises already here by name. Nothing logged in the app is changed.
+function addHistory(j){
+  const key=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),num=v=>typeof v==='number'&&isFinite(v),txt=v=>typeof v==='string'?v.slice(0,500):'';
+  const before=new Map(),save=(k,d)=>{if(!before.has(d.id))before.set(d.id,R.get(d.id)?.x?null:clone(get(d.id)));put(k,d)};
+  const map={};let sets=0,skipped=0;const days=new Set;
+  const find=q=>{const n=[q.name,...(q.alt||[])].map(key);for(const w of n){const e=all('ex').find(e=>key(e.name)===w&&e.type===q.type);if(e)return e}};
+  const exFor=q=>{let e=find(q);if(!e){e={id:uid(),name:txt(q.name),cat:txt(q.cat)||cfg().cats[0],type:q.type,sets:q.sets||1,reps:q.reps||[],hold:!!q.hold,weighted:!!q.weighted,fields:q.fields||{},progs:[],configs:[],ladders:[]};
+    if(!cfg().cats.includes(e.cat)){const c=cfg();save('cfg',{...c,cats:[...c.cats,e.cat]})}save('ex',e)}return e};
+  for(const s of j.sessions){
+    if(!/^\d{4}-\d\d-\d\d$/.test(s.date))continue;const at=+new Date(s.date+'T12:00'),id='h-'+s.date;if(!at)continue;
+    const old=get(id),o=old?clone(old):{id,name:txt(s.name)||'Workout',unit:s.unit==='lb'?'lb':'kg',start:at,end:at,old:1,note:'',items:[]};let add=0;
+    for(const it of s.items||[]){const q=j.exercises[it.ex];if(!q||!TYPES[q.type])continue;const ex=map[it.ex]??=exFor(q);
+      // The same exercise on the same day is already recorded.
+      if(done().some(z=>local(z.start).slice(0,10)===s.date&&z.items.some(i=>i.ex===ex.id&&i.entries.length))||o.items.some(i=>i.ex===ex.id)){skipped++;continue}
+      const es=(it.entries||[]).map((e,n)=>{const g=ex.progs?.find(p=>key(p.name)===key(e.prog)),v={at,set:n,prog:g?.id||'',opts:{},tag:[txt(e.prog),txt(e.tag)].filter(Boolean).join(', ')};
+        for(const k of['n','sec','load','dist','speed'])if(num(e[k]))v[k]=e[k];if(q.type==='attempts')v.ok=!!e.ok;if(e.fail)v.fail=1;if(q.type==='sets'||q.type==='duration')v.unit=e.unit==='lb'?'lb':'kg';return v})
+        .filter(v=>q.type==='sets'?v.n!=null:q.type==='duration'?v.sec!=null:q.type==='cardio'?v.sec!=null||v.dist!=null||v.speed!=null:true);
+      if(!es.length)continue;o.items.push({id:uid(),ex:ex.id,name:ex.name,cat:ex.cat,type:ex.type,hold:!!ex.hold,entries:es});
+      if(it.note)o.note=[o.note,txt(it.note)].filter(Boolean).join('. ');sets+=es.length;add=1}
+    if(add){save('se',o);days.add(s.date)}}
+  return{days:days.size,sets,skipped,undo(){for(const[id,d]of before)d?put(R.get(id).k,d):del(id);render()}}}
 
 /* ---------- Workout helpers ---------- */
 const saveS=s=>put('se',s);
@@ -559,7 +582,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset?.enter){e.preventDefault();X[t.dataset.enter]()}else if((e.key==='Enter'||e.key===' ')&&t.matches?.('circle[data-a]')){e.preventDefault();X[t.dataset.a](t.dataset.x)}else if(e.key==='Escape'&&U.sheet&&U.sheet.t!=='up')X.close()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.ms){const k=eid(t.dataset.ms),a=document.getElementById(k+'-m').value,b=document.getElementById(k+'-s').value;path(t.dataset.ms,a===''&&b===''?null:Math.max(0,(+a||0)*60+(+b||0)))}else if(t.dataset.m&&t.tagName!=='SELECT')path(t.dataset.m,t.dataset.n?(t.value===''?null:Math.max(0,+t.value)):t.value);else return;saveU()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.tagName==='SELECT'&&t.dataset.m){path(t.dataset.m,t.value);render()}
-  if(t.id==='restore'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=='GainzTracker'||!Array.isArray(j.records))throw 0;let n=0;for(const r of j.records)if(r&&typeof r.id==='string'&&/^[\w-]+$/.test(r.id)&&['ex','wo','se','cfg','bw'].includes(r.k)&&r.d&&(!R.get(r.id)||R.get(r.id).x||R.get(r.id).t<r.t)){put(r.k,{...r.d,id:r.id});n++}theme();render();toast(n+' items restored')}catch{fail('That file is not a GainzTracker backup')}}});
+  if(t.id==='restore'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app==='GainzTracker'&&j.kind==='history'&&Array.isArray(j.sessions)&&j.exercises){const a=addHistory(j);theme();render();return toast(a.days?a.days+' past workouts added':'These workouts are already here',a.days?a.undo:null)}
+    if(j.app!=='GainzTracker'||!Array.isArray(j.records))throw 0;let n=0;for(const r of j.records)if(r&&typeof r.id==='string'&&/^[\w-]+$/.test(r.id)&&['ex','wo','se','cfg','bw'].includes(r.k)&&r.d&&(!R.get(r.id)||R.get(r.id).x||R.get(r.id).t<r.t)){put(r.k,{...r.d,id:r.id});n++}theme();render();toast(n+' items restored')}catch{fail('That file is not a GainzTracker backup')}}});
 theme();render();
 }
 </script>
