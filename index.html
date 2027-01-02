@@ -421,8 +421,12 @@ function addHistory(j){
   const before=new Map(),save=(k,d)=>{if(!before.has(d.id))before.set(d.id,R.get(d.id)?.x?null:clone(get(d.id)));put(k,d)};
   const map={};let fixed=0;const days=new Set;
   const find=q=>{const n=[q.name,...(q.alt||[])].map(key);for(const w of n){const e=all('ex').find(e=>key(e.name)===w&&e.type===q.type);if(e)return e}};
-  const exFor=q=>{let e=find(q);if(!e){e={id:uid(),name:txt(q.name),cat:txt(q.cat)||cfg().cats[0],type:q.type,sets:q.sets||1,reps:q.reps||[],hold:!!q.hold,weighted:!!q.weighted,fields:q.fields||{},progs:[],configs:[],ladders:[]};
+  const exFor=q=>{let e=find(q);if(!e){e={id:uid(),name:txt(q.name),cat:txt(q.cat)||cfg().cats[0],type:q.type,sets:q.sets||1,reps:q.reps||[],hold:!!q.hold,weighted:!!q.weighted,fields:q.fields||{},progs:(q.progs||[]).map(n=>({id:uid(),name:txt(n)})),configs:[],ladders:[]};
     if(!cfg().cats.includes(e.cat)){const c=cfg();save('cfg',{...c,cats:[...c.cats,e.cat]})}save('ex',e)}return e};
+  const sig=a=>JSON.stringify(a.map(e=>[e.n??null,e.sec??null,e.load||0,e.unit||'kg']));
+  // Workouts an earlier file put on the wrong day.
+  for(const g of j.moved||[]){const o=clone(get('h-'+g.date)||null),q=j.exercises[g.ex],e=o&&q&&find(q),i=e&&o.items.find(i=>i.ex===e.id&&sig(i.entries)===sig(g.was));if(!i)continue;
+    o.items=o.items.filter(z=>z!==i);fixed++;if(o.items.length)save('se',o);else{before.set(o.id,clone(get(o.id)));del(o.id)}}
   for(const s of j.sessions){
     if(!/^\d{4}-\d\d-\d\d$/.test(s.date))continue;const at=+new Date(s.date+'T12:00'),id='h-'+s.date;if(!at)continue;
     const old=get(id),o=old?clone(old):{id,name:txt(s.name)||'Workout',unit:s.unit==='lb'?'lb':'kg',start:at,end:at,old:1,note:'',items:[]};let add=0,fix=0;
@@ -432,14 +436,14 @@ function addHistory(j){
         .filter(v=>q.type==='sets'?v.n!=null:q.type==='duration'?v.sec!=null:q.type==='cardio'?v.sec!=null||v.dist!=null||v.speed!=null:true);
       if(!es.length)continue;
       // A corrected file replaces what an earlier file added, unless it was edited since.
-      const sig=a=>JSON.stringify(a.map(e=>[e.n??null,e.sec??null,e.load||0,e.unit||'kg'])),had=o.items.find(i=>i.ex===ex.id);
+      const had=o.items.find(i=>i.ex===ex.id);
       if(had){if(it.was&&sig(had.entries)===sig(it.was)&&sig(had.entries)!==sig(es)){had.entries=es;o.unit=s.unit==='lb'?'lb':'kg';fix=1}continue}
       // The same exercise on the same day is already recorded.
       if(done().some(z=>local(z.start).slice(0,10)===s.date&&z.items.some(i=>i.ex===ex.id&&i.entries.length)))continue;
       o.items.push({id:uid(),ex:ex.id,name:ex.name,cat:ex.cat,type:ex.type,hold:!!ex.hold,entries:es});
       if(it.note)o.note=[o.note,txt(it.note)].filter(Boolean).join('. ');add=1}
     if(add||fix){save('se',o);add?days.add(s.date):fixed++}}
-  return{days:days.size,fixed,undo(){for(const[id,d]of before)d?put(R.get(id).k,d):del(id);render()}}}
+  return{days:days.size,fixed,undo(){for(const[id,d]of before)d?put(R.get(id).k,d):R.get(id)&&del(id);render()}}}
 
 /* ---------- Workout helpers ---------- */
 const saveS=s=>put('se',s);
