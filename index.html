@@ -98,6 +98,8 @@ nav.hid{display:none}nav .on{color:var(--a);font-weight:600}
 .big{font:700 44px/1 var(--ser);font-variant-numeric:lining-nums;text-align:center}
 svg.ch{width:100%;height:200px;display:block}svg.ch text{font:500 13px Montserrat,sans-serif;fill:var(--mut)}
 .sw{display:flex;border-radius:8px;overflow:hidden;height:34px;margin-bottom:8px}.sw i{flex:1}.sw i:first-child{flex:6}.sw i:nth-child(2){flex:3}
+.hs{border-top:1px solid var(--line);padding:12px 0}.hs b{font-weight:600}.hs div{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:18px;font-weight:600;color:var(--a);margin:2px 0}.hs small{display:block;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.hc{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));background:var(--p);padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-22px - env(safe-area-inset-bottom,0px))}
 .empty{text-align:center;padding:34px 8px}
 @media(min-width:900px){#app{max-width:900px;padding:22px 32px 60px 150px;margin:0 auto}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{inset:0 auto 0 0;flex-direction:column;width:118px;border-top:0;border-right:1px solid var(--line);justify-content:center;gap:10px}nav button{flex:none}.sheet{align-items:center}.sheet>div{border-radius:24px;max-width:480px}.narrow{max-width:480px;margin-inline:auto}}
 @media(prefers-reduced-motion:no-preference){.go,.btn,.tile,.row{transition:transform .12s}.go:active,.btn:active,.tile:active{transform:scale(.97)}}
@@ -299,7 +301,7 @@ if(it.type==='sets')f=`<h2>${n<ex.sets?`Set ${n+1} of ${ex.sets}`:`Extra set ${n
 if(it.type==='duration')f=`<h2>${ex.sets>1&&n<ex.sets?`Set ${n+1} of ${ex.sets}`:'Hold '+(n+1)}${tgt?' · target '+L.time(tgt):''}</h2>${ms('d.sec','',tgt)}${watch()}${ex.weighted?loadUI(s.unit):''}<div class="btns">${btn('Log hold','logIt',null,'g')}</div>`;
 if(it.type==='attempts')f=`<h2>Attempt ${n+1}</h2>${ex.hold?ms('d.sec','',tgt)+watch():''}<div class="btns">${btn('Failed','logNo')}${btn(ex.hold?'Held':'Success','logIt',null,'g')}</div>${n?`<p style="text-align:center;margin:14px 0 0">${tally(it)}</p>`:''}`;
 if(it.type==='cardio'){const q=ex.fields||{};f=`${q.time?'<h2>Time</h2>'+ms('d.sec'):''}<div class="two">${q.dist?field('Distance, km','d.dist',{n:1}):''}${q.speed?field('Speed, km/h','d.speed',{n:1}):''}</div><p style="font-size:14px">Leave anything you couldn't measure empty.</p><div class="btns">${btn('Log','logIt',null,'g')}</div>`}
-return`<div class="narrow"><h1>${h(it.name)}</h1>${it.planned?`<p>Instead of ${h(it.plannedName)}</p>`:''}${goal}
+return`<div class="narrow"><h1>${h(it.name)}</h1><button class="mini" style="padding:0;margin:-6px 0 6px" ${A('hist')}>Show last 10 sessions</button>${it.planned?`<p>Instead of ${h(it.plannedName)}</p>`:''}${goal}
 ${ex.progs?.length||cs.length?`<div class="two">${ex.progs?.length?pick('Progression','d.prog',ex.progs,'Not set'):''}${cs.map(c=>pick(c.name,'d.opts.'+c.id,c.options,'Not set')).join('')}</div>`:''}
 ${f}${err()}${n?`<div class="log">${it.entries.map((q,i)=>`<button class="${q.hit?'hit':''}" ${A('editE',i)}>${setBased?`Set ${i+1}: `:''}${h(entryText(it,q))}</button>`).join('')}</div>`:last?`<p style="text-align:center">Last time: ${h(last)}</p>`:''}
 <div class="btns">${n?btn('Exercise done','itemDone',null,setBased&&n>=ex.sets?'g':''):btn('Swap exercise','swapEx',null,'q')}</div></div>`},
@@ -528,6 +530,7 @@ csv(){const c=v=>{v=String(v??'').replace(/[\t\n]/g,' ');return/^[=+\-@]/.test(v
 async bk(){const data=JSON.stringify({app:'GainzTracker',v:1,at:Date.now(),records:[...R.values()].filter(r=>!r.x).map(({id,k,t,d})=>({id,k,t,d}))}),filename='gainztracker-'+local(Date.now()).slice(0,10)+'.json';
   if(self.claude?.use){try{const d=await claude.use('downloads');if(d){await d.save({filename,data});return toast('Backup saved')}}catch{}U.sheet={t:'text',title:'Backup',v:data,p:'Copy this text and keep it in a file ending in .json.'};return render()}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();toast('Backup saved')},
+hist(){const s=live(),it=s?.items.find(i=>i.id===U.p.item);if(!it)return;U.sheet={t:'hist',ex:it.ex,name:it.name,not:s.id};render()},
 async install(){if(ask){const a=ask;ask=null;a.prompt();try{await a.userChoice}catch{}return render()}U.sheet={t:'install'};render()},
 copy(){const t=$('#out');navigator.clipboard?.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Press copy on the selected text')})},
 seed(){const o=(...n)=>n.map(q=>({id:uid(),name:q})),lad=(s,rule,levels,sets=null)=>({id:uid(),on:1,sets,rule,span:'one',levels:levels.map(v=>({prog:'',opts:{},load:0,unit:'kg',...v})),pos:{l:0,s:0},since:Date.now(),log:[]});
@@ -544,6 +547,10 @@ seed(){const o=(...n)=>n.map(q=>({id:uid(),name:q})),lad=(s,rule,levels,sets=nul
   add({name:'Running',cat:'Cardio',type:'cardio',fields:{time:true,dist:true,speed:true},configs:[{id:uid(),name:'Surface',on:[],options:o('Treadmill','Curved treadmill','Outdoors')}],ladders:[lad(0,'every',[{steps:[{dist:1,sec:360},{dist:1,sec:330},{dist:1,sec:300}]}])]});
   render();toast('9 exercises added')}
 };
+SH.hist=q=>{const ss=done().filter(s=>s.id!==q.not&&s.items.some(i=>i.ex===q.ex&&i.entries.length)).slice(0,10);
+return`<h1>${h(q.name)}</h1>${ss.length?ss.map(s=>{const g=[];for(const i of s.items)if(i.ex===q.ex)for(const e of i.entries){const k=e.tag||'',l=g.at(-1);const t=h(entryText(i,e))+(e.fail?' to failure':'')+(e.hit?' ✓':'');l&&l.k===k?l.t.push(t):g.push({k,t:[t]})}
+const extra=[s.name,cond(s),s.bw?'Body weight '+s.bw:''].filter(Boolean).join('. ');
+return`<section class="hs"><b>${h(dt(s.start))}</b>${g.map(x=>`<div>${x.t.map(t=>`<span>${t}</span>`).join('')}</div>${x.k?`<small>${h(x.k)}</small>`:''}`).join('')}<small>${h(extra)}</small>${s.note?`<small>${h(s.note)}</small>`:''}</section>`}).join(''):'<p>No finished sessions with this exercise yet.</p>'}<div class="hc">${btn('Back to workout','close')}</div>`};
 SH.install=()=>`<h1>Add to your home screen</h1><p>${isIOS?'In Safari, tap the Share button, then Add to Home Screen, then Add.':isPhone?'In Chrome, tap the three dots at the top right, then Add to Home screen, then Install.':'In Chrome, use the install icon at the right of the address bar. On a phone, open this same page there.'}</p><p>${isIOS?'Do this before logging anything. The home screen app keeps its own data, separate from Safari.':'Then open GainzTracker from its icon.'}</p>${btn('Close','close',null,'q')}`;
 SH.text=q=>`<h1>${h(q.title)}</h1><p>${h(q.p)}</p><textarea id="out" readonly rows="8">${h(q.v)}</textarea><div class="btns">${btn('Close','close',null,'q')}${btn('Copy','copy',null,'g')}</div>`;
 
