@@ -419,23 +419,27 @@ setInterval(()=>{if(U.tm){const w=$('#watch');if(w)w.textContent='Stop '+L.time(
 function addHistory(j){
   const key=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),num=v=>typeof v==='number'&&isFinite(v),txt=v=>typeof v==='string'?v.slice(0,500):'';
   const before=new Map(),save=(k,d)=>{if(!before.has(d.id))before.set(d.id,R.get(d.id)?.x?null:clone(get(d.id)));put(k,d)};
-  const map={};let sets=0,skipped=0;const days=new Set;
+  const map={};let fixed=0;const days=new Set;
   const find=q=>{const n=[q.name,...(q.alt||[])].map(key);for(const w of n){const e=all('ex').find(e=>key(e.name)===w&&e.type===q.type);if(e)return e}};
   const exFor=q=>{let e=find(q);if(!e){e={id:uid(),name:txt(q.name),cat:txt(q.cat)||cfg().cats[0],type:q.type,sets:q.sets||1,reps:q.reps||[],hold:!!q.hold,weighted:!!q.weighted,fields:q.fields||{},progs:[],configs:[],ladders:[]};
     if(!cfg().cats.includes(e.cat)){const c=cfg();save('cfg',{...c,cats:[...c.cats,e.cat]})}save('ex',e)}return e};
   for(const s of j.sessions){
     if(!/^\d{4}-\d\d-\d\d$/.test(s.date))continue;const at=+new Date(s.date+'T12:00'),id='h-'+s.date;if(!at)continue;
-    const old=get(id),o=old?clone(old):{id,name:txt(s.name)||'Workout',unit:s.unit==='lb'?'lb':'kg',start:at,end:at,old:1,note:'',items:[]};let add=0;
+    const old=get(id),o=old?clone(old):{id,name:txt(s.name)||'Workout',unit:s.unit==='lb'?'lb':'kg',start:at,end:at,old:1,note:'',items:[]};let add=0,fix=0;
     for(const it of s.items||[]){const q=j.exercises[it.ex];if(!q||!TYPES[q.type])continue;const ex=map[it.ex]??=exFor(q);
-      // The same exercise on the same day is already recorded.
-      if(done().some(z=>local(z.start).slice(0,10)===s.date&&z.items.some(i=>i.ex===ex.id&&i.entries.length))||o.items.some(i=>i.ex===ex.id)){skipped++;continue}
       const es=(it.entries||[]).map((e,n)=>{const g=ex.progs?.find(p=>key(p.name)===key(e.prog)),v={at,set:n,prog:g?.id||'',opts:{},tag:[txt(e.prog),txt(e.tag)].filter(Boolean).join(', ')};
         for(const k of['n','sec','load','dist','speed'])if(num(e[k]))v[k]=e[k];if(q.type==='attempts')v.ok=!!e.ok;if(e.fail)v.fail=1;if(q.type==='sets'||q.type==='duration')v.unit=e.unit==='lb'?'lb':'kg';return v})
         .filter(v=>q.type==='sets'?v.n!=null:q.type==='duration'?v.sec!=null:q.type==='cardio'?v.sec!=null||v.dist!=null||v.speed!=null:true);
-      if(!es.length)continue;o.items.push({id:uid(),ex:ex.id,name:ex.name,cat:ex.cat,type:ex.type,hold:!!ex.hold,entries:es});
-      if(it.note)o.note=[o.note,txt(it.note)].filter(Boolean).join('. ');sets+=es.length;add=1}
-    if(add){save('se',o);days.add(s.date)}}
-  return{days:days.size,sets,skipped,undo(){for(const[id,d]of before)d?put(R.get(id).k,d):del(id);render()}}}
+      if(!es.length)continue;
+      // A corrected file replaces what an earlier file added, unless it was edited since.
+      const sig=a=>JSON.stringify(a.map(e=>[e.n??null,e.sec??null,e.load||0,e.unit||'kg'])),had=o.items.find(i=>i.ex===ex.id);
+      if(had){if(it.was&&sig(had.entries)===sig(it.was)&&sig(had.entries)!==sig(es)){had.entries=es;o.unit=s.unit==='lb'?'lb':'kg';fix=1}continue}
+      // The same exercise on the same day is already recorded.
+      if(done().some(z=>local(z.start).slice(0,10)===s.date&&z.items.some(i=>i.ex===ex.id&&i.entries.length)))continue;
+      o.items.push({id:uid(),ex:ex.id,name:ex.name,cat:ex.cat,type:ex.type,hold:!!ex.hold,entries:es});
+      if(it.note)o.note=[o.note,txt(it.note)].filter(Boolean).join('. ');add=1}
+    if(add||fix){save('se',o);add?days.add(s.date):fixed++}}
+  return{days:days.size,fixed,undo(){for(const[id,d]of before)d?put(R.get(id).k,d):del(id);render()}}}
 
 /* ---------- Workout helpers ---------- */
 const saveS=s=>put('se',s);
@@ -582,7 +586,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset?.enter){e.preventDefault();X[t.dataset.enter]()}else if((e.key==='Enter'||e.key===' ')&&t.matches?.('circle[data-a]')){e.preventDefault();X[t.dataset.a](t.dataset.x)}else if(e.key==='Escape'&&U.sheet&&U.sheet.t!=='up')X.close()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.ms){const k=eid(t.dataset.ms),a=document.getElementById(k+'-m').value,b=document.getElementById(k+'-s').value;path(t.dataset.ms,a===''&&b===''?null:Math.max(0,(+a||0)*60+(+b||0)))}else if(t.dataset.m&&t.tagName!=='SELECT')path(t.dataset.m,t.dataset.n?(t.value===''?null:Math.max(0,+t.value)):t.value);else return;saveU()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.tagName==='SELECT'&&t.dataset.m){path(t.dataset.m,t.value);render()}
-  if(t.id==='restore'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app==='GainzTracker'&&j.kind==='history'&&Array.isArray(j.sessions)&&j.exercises){const a=addHistory(j);theme();render();return toast(a.days?a.days+' past workouts added':'These workouts are already here',a.days?a.undo:null)}
+  if(t.id==='restore'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app==='GainzTracker'&&j.kind==='history'&&Array.isArray(j.sessions)&&j.exercises){const a=addHistory(j);theme();render();const m=[a.days?a.days+' past workouts added':'',a.fixed?a.fixed+' corrected':''].filter(Boolean).join(', ');return toast(m||'These workouts are already here',m?a.undo:null)}
     if(j.app!=='GainzTracker'||!Array.isArray(j.records))throw 0;let n=0;for(const r of j.records)if(r&&typeof r.id==='string'&&/^[\w-]+$/.test(r.id)&&['ex','wo','se','cfg','bw'].includes(r.k)&&r.d&&(!R.get(r.id)||R.get(r.id).x||R.get(r.id).t<r.t)){put(r.k,{...r.d,id:r.id});n++}theme();render();toast(n+' items restored')}catch{fail('That file is not a GainzTracker backup')}}});
 theme();render();
 }
