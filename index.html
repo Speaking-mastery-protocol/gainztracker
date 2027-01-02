@@ -347,7 +347,7 @@ ${v.steps.map((s,j)=>{const m=`d.lad.levels.${i}.steps.${j}`,q=v.steps.length>1?
 ca(){return`<div class="narrow"><h1>Categories</h1><div class="col">${cfg().cats.map(c=>{const n=all('ex').filter(e=>e.cat===c).length;return`<div class="row"><div><b>${h(c)}</b><span>${n} exercise${n===1?'':'s'}</span></div>${n?'':`<button class="x" ${A('caDel',c)}>Remove</button>`}</div>`}).join('')}</div><div style="height:14px"></div>${field('New category','d.name',{enter:'caAdd'})}${err()}<div class="btns">${btn('Add category','caAdd',null,'g')}</div></div>`},
 
 lib(){return`<h1>Library</h1><div class="grid">${tile('Exercises',String(all('ex').length),'nav2','lx')}${tile('Workouts',String(all('wo').length),'nav2','lw')}${tile('Categories',String(cfg().cats.length),'cCa')}${vids.length?tile('Videos',String(vids.length),'nav2','vid'):''}</div>`},
-vid(){return`<h1>Videos</h1><p>${YT_ID?'Upload sends a video to YouTube as unlisted.':'Share opens the YouTube app. Your title is copied, ready to paste. Choose Unlisted there.'}</p>${vids.length?vids.map(v=>`<section class="hs"><b>${h(v.title)}</b><small>${h(vidInfo(v))}</small>${vidBtns(v)}</section>`).join(''):'<p>No videos here.</p>'}<p style="margin-top:16px">The newest 15 are kept here. Removing one here doesn't delete the copy saved on your phone.</p>`},
+vid(){return`<h1>Videos</h1><p>${G_ID?'Upload sends a video to YouTube as unlisted.':'Share opens the YouTube app. Your title is copied, ready to paste. Choose Unlisted there.'}</p>${vids.length?vids.map(v=>`<section class="hs"><b>${h(v.title)}</b><small>${h(vidInfo(v))}</small>${vidBtns(v)}</section>`).join(''):'<p>No videos here.</p>'}<p style="margin-top:16px">The newest 15 are kept here. Removing one here doesn't delete the copy saved on your phone.</p>`},
 lx(){const e=all('ex').sort(byName);return`<h1>Exercises</h1>${e.length?cfg().cats.filter(c=>e.some(x=>x.cat===c)).map(c=>`<h2>${h(c)}</h2><div class="grid">${e.filter(x=>x.cat===c).map(x=>tile(x.name,x.off?'Hidden':TYPES[x.type],'exOpen',x.id)).join('')}</div>`).join(''):none()}`},
 lw(){const w=all('wo').sort(byName);return`<h1>Workouts</h1><div class="col">${w.map(o=>row(o.name,o.items.map(i=>get(i)?.name).filter(Boolean).join(', '),'woEdit',o.id)).join('')}</div>${btn('New workout','cWo',null,w.length?'':'g')}${w.length?'<p style="margin-top:14px">Tap a workout to edit, copy or delete it.</p>':''}`},
 wv(){const w=get(U.p.id);if(!w)return V.lw();return`<div class="narrow"><h1>${h(w.name)}</h1><div class="col">${w.items.map((id,i)=>get(id)?`<div class="row"><div><b>${h(get(id).name)}</b></div>${i?`<button class="x" aria-label="Move up" ${A('woUp',i)}>↑</button>`:''}</div>`:'').join('')}</div><div class="btns">${btn('Edit','woChange',w.id)}${btn('Duplicate','woCopy',w.id)}</div>${btn(U.p.sure?'Tap again to delete':'Delete workout','woDel',w.id,'q')}</div>`},
@@ -376,7 +376,7 @@ ${x.type==='sets'||x.weighted?seg('d.u',[['kg','kg'],['lb','lb']]):''}${x.progs?
 <h2>Each workout, with its conditions</h2><div class="col">${[...pts].reverse().slice(0,40).map(q=>row(val(q)==null?'Not recorded':fmt(val(q)),dt(q.s.start)+(cond(q.s)?'. '+cond(q.s):'')+(q.s.note?'. '+q.s.note:''),'seOpen',q.s.id)).join('')}</div>`},
 se(){const s=get(U.p.id);if(!s)return V.prog();return`<h1>${h(s.name)}</h1><p>${h(dt(s.start))}${s.old&&s.end===s.start?'':', '+hm(Math.max(1,Math.round((s.end-s.start)/60000)))}${cond(s)?'. '+h(cond(s)):''}${s.bw?'. Body weight '+h(s.bw):''}</p>${s.note?`<p>${h(s.note)}</p>`:''}
 ${s.items.map(i=>`<h2>${h(i.name)}${i.planned?` instead of ${h(i.plannedName)}`:''}</h2><div class="log" style="margin:0">${i.entries.map((e,n)=>`<button class="${e.hit?'hit':''}" ${A('editH',i.id+','+n)}>${h(entryText(i,e))}${e.tag?`<br><span style="opacity:.7">${h(e.tag)}</span>`:''}</button>`).join('')||'<p>Nothing logged</p>'}</div>`).join('')}
-<div class="btns">${btn('Edit details','seEdit',s.id)}${btn(U.p.sure?'Tap again to delete':'Delete workout','seDel',s.id,'q')}</div>`},
+${s.end&&!(s.old&&s.end===s.start)?`<div class="btns">${btn(s.cal?'See it in your calendar':'Add workout to calendar','cal',s.id,s.cal?'':'g')}</div>`:''}<div class="btns">${btn('Edit details','seEdit',s.id)}${btn(U.p.sure?'Tap again to delete':'Delete workout','seDel',s.id,'q')}</div>`},
 sd(){return`<div class="narrow"><h1>Edit details</h1>${field('Name','d.name')}${field('Started','d.st',{t:'datetime-local'})}${field('Ended','d.en',{t:'datetime-local'})}<div class="two">${field('Went to bed','d.bed',{t:'time'})}${field('Woke up','d.wake',{t:'time'})}${field('Temperature °C','d.temp',{n:1})}${field('Humidity %','d.hum',{n:1})}</div>${field('Note','d.note')}${err()}<div class="btns">${btn('Save','sdSave',null,'g')}</div></div>`},
 set(){const c=cfg(),t=U.d.theme??=[...c.theme],ok=t.every(x=>/^#[0-9a-f]{6}$/i.test(x));const low=ok&&(ratio(t[2],t[0])<3);
 return`<div class="narrow"><h1>Settings</h1><h2>Default unit</h2>${seg('d.unit',[['kg','kg'],['lb','lb']])}<h2>Colours</h2><div class="grid">${PRE.map((p,i)=>`<button class="tile ${p.slice(1).join()===c.theme.join()?'on':''}" ${A('preset',i)}><div class="sw"><i style="background:${p[1]}"></i><i style="background:${p[2]}"></i><i style="background:${p[3]}"></i></div><span>${h(p[0])}</span></button>`).join('')}</div>
@@ -417,13 +417,15 @@ function render(){
   const t=TAB[U.v]??(U.v==='start'?0:U.v==='set'?-1:1);$('#nav').innerHTML=TABS.map(([v,n,i],k)=>`<button class="${k===t?'on':''}" ${k===t?'aria-current="page"':''} ${A('tab',v)}>${i}${n}</button>`).join('');
   $('#nav').className=U.v==='log'&&innerWidth<900?'hid':'';
   $('#sheet').innerHTML=U.sheet?`<div class="sheet"><div role="dialog" aria-modal="true">${SH[U.sheet.t](U.sheet)}</div></div>`:'';
+  if(G_ID&&['se','vid','log'].includes(U.v)&&navigator.onLine)gLoad().catch(()=>{});
   saveU();if(!U.sheet)$('[data-focus]')?.focus({preventScroll:true});
 }
 setInterval(()=>{if(U.tm){const w=$('#watch');if(w)w.textContent='Stop '+L.time((Date.now()-U.tm)/1000)}},250);
 
 /* ---------- Recording a set ---------- */
-// Google sign-in id for direct YouTube uploads. Empty means videos go through the phone's share menu.
-const YT_ID='';
+// Google sign-in id for direct YouTube uploads and calendar events.
+// Empty means videos use the phone's share menu, and workouts open as a filled-in Google Calendar event.
+const G_ID='';
 const canRec=!!(navigator.mediaDevices?.getUserMedia&&self.MediaRecorder);
 let vids=[],cam=null;
 const vdb=(mode,f)=>new Promise((ok,no)=>{const q=indexedDB.open('gt-videos',1);q.onupgradeneeded=()=>q.result.createObjectStore('v',{keyPath:'id'});q.onerror=()=>no(q.error);
@@ -435,19 +437,29 @@ const vidTitle=(n,name,t=Date.now())=>{const d=new Date(t),e=` - ${String(d.getD
   return a+name.replace(/[<>]/g,'').slice(0,100-a.length-e.length)+e};
 const vidFile=v=>new File([v.blob],v.title.replace(/[\\/:*?"|]/g,'-')+(v.type==='video/mp4'?'.mp4':'.webm'),{type:v.type});
 const vidInfo=v=>[L.time(v.sec),v.url?'Uploaded':v.blob?Math.max(1,Math.round(v.blob.size/1e6))+' MB':'',v.busy!=null?`Uploading ${v.busy}%`:''].filter(Boolean).join(', ');
-const vidBtns=v=>`<div class="btns" style="margin:10px 0 4px">${v.url?btn('Copy link','vidLink',v.id):btn(YT_ID?'Upload':'Share','vidUp',v.id,'g')+btn('Save','vidSave',v.id)}${btn('Remove','vidDel',v.id,'q')}</div>`;
+const vidBtns=v=>`<div class="btns" style="margin:10px 0 4px">${v.url?btn('Copy link','vidLink',v.id):btn(G_ID?'Upload':'Share','vidUp',v.id,'g')+btn('Save','vidSave',v.id)}${btn('Remove','vidDel',v.id,'q')}</div>`;
 const vidSave=v=>{const f=vidFile(v);if(isIOS&&navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
 const vidShare=v=>{navigator.clipboard?.writeText(v.title).catch(()=>{});const f=vidFile(v);
   if(!navigator.canShare?.({files:[f]}))return toast('Title copied. Open YouTube and choose the saved video');
   navigator.share({files:[f],title:v.title}).catch(e=>{if(e.name!=='AbortError')toast('Title copied. Open YouTube and choose the saved video')})};
-let ytTok=null;
-const ytSign=()=>new Promise((ok,no)=>{if(ytTok&&ytTok.until>Date.now())return ok(ytTok.v);
-  const go=()=>google.accounts.oauth2.initTokenClient({client_id:YT_ID,scope:'https://www.googleapis.com/auth/youtube.upload',callback:r=>{if(r.error)return no(new Error(r.error));ytTok={v:r.access_token,until:Date.now()+(r.expires_in-120)*1e3};ok(ytTok.v)},error_callback:()=>no(new Error('sign-in closed'))}).requestAccessToken();
-  if(self.google?.accounts?.oauth2)return go();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=go;s.onerror=()=>no(new Error('no connection'));document.head.append(s)});
+const gTok={};let gReady=null;
+const gLoad=()=>gReady??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gReady=null;s.remove();no(new Error('no connection'))};document.head.append(s)});
+const gSign=async scope=>{const t=gTok[scope];if(t?.until>Date.now())return t.v;await gLoad();
+  return new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:G_ID,scope:'https://www.googleapis.com/auth/'+scope,callback:r=>{if(r.error)return no(new Error(r.error));gTok[scope]={v:r.access_token,until:Date.now()+(r.expires_in-120)*1e3};ok(r.access_token)},error_callback:()=>no(new Error('sign-in closed'))}).requestAccessToken())};
+/* ---------- Calendar ---------- */
+const calText=s=>[...s.items.map(i=>i.name+': '+i.entries.map(e=>entryText(i,e)+(e.fail?' to failure':'')+(e.tag?` (${e.tag})`:'')).join(', ')),[cond(s),s.bw?'Body weight '+s.bw:''].filter(Boolean).join('. '),s.note].filter(Boolean).join('\n');
+const calEnd=s=>Math.max(s.end,s.start+6e4);
+const calLink=s=>{const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');let d=calText(s);if(d.length>1500)d=d.slice(0,1499)+'…';return'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:s.name,dates:z(s.start)+'/'+z(calEnd(s)),details:d})};
+let calBusy=false;
+async function calAdd(id){const s=get(id);if(!s||calBusy)return;if(s.cal)return open(s.cal,'_blank','noopener');if(!G_ID)return open(calLink(s),'_blank','noopener');
+  calBusy=true;try{const scope='calendar.events.owned',tok=await gSign(scope),r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({summary:s.name,description:h(calText(s)).replace(/\n/g,'<br>'),start:{dateTime:new Date(s.start).toISOString()},end:{dateTime:new Date(calEnd(s)).toISOString()}})});
+    if(!r.ok){if(r.status===401||r.status===403)delete gTok[scope];throw new Error('Google answered '+r.status)}
+    saveS({...clone(get(id)),cal:(await r.json()).htmlLink});render();toast('Added to your calendar')}
+  catch(e){toast('Not added: '+e.message)}calBusy=false}
 async function vidUpload(v){if(v.busy!=null)return;const show=()=>{if(U.v==='vid'||U.sheet?.t==='vid')render()};
-  try{const tok=await ytSign();v.busy=0;show();
+  try{const tok=await gSign('youtube.upload');v.busy=0;show();
     const r=await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json','X-Upload-Content-Type':v.type},body:JSON.stringify({snippet:{title:v.title,categoryId:'17'},status:{privacyStatus:'unlisted',selfDeclaredMadeForKids:false}})});
-    const to=r.headers.get('Location');if(!r.ok||!to){if(r.status===401)ytTok=null;throw new Error('YouTube answered '+r.status)}
+    const to=r.headers.get('Location');if(!r.ok||!to){if(r.status===401)delete gTok['youtube.upload'];throw new Error('YouTube answered '+r.status)}
     const d=await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',to);x.setRequestHeader('Content-Type',v.type);x.upload.onprogress=e=>{const p=Math.floor(e.loaded/e.total*100);if(p!==v.busy){v.busy=p;show()}};x.onload=()=>x.status<300?ok(JSON.parse(x.responseText)):no(new Error('YouTube answered '+x.status));x.onerror=()=>no(new Error('connection lost'));x.send(v.blob)});
     delete v.busy;const{blob,...rest}=v;const done={...rest,url:'https://youtube.com/shorts/'+d.id};if(U.sheet?.v===v.id)U.sheet=null;await vidPut(done);render();toast(d.status?.privacyStatus&&d.status.privacyStatus!=='unlisted'?'Uploaded, but YouTube made it '+d.status.privacyStatus:'Uploaded as unlisted')}
   catch(e){delete v.busy;show();toast('Not uploaded: '+e.message+'. The video is still here')}}
@@ -554,7 +566,7 @@ upNo(){const q=U.sheet;editEx(q.ex,x=>{const l=x.ladders.find(o=>o.id===q.lad);l
 upNow(id){const it=live().items.find(i=>i.id===U.p.item);U.sheet={t:'up',ex:it.ex,lad:id};render()},
 upYes(){const q=U.sheet;const x=editEx(q.ex,x=>{const l=x.ladders.find(o=>o.id===q.lad),n=L.next(l);(l.log??=[]).push({at:Date.now(),lv:`Level ${l.pos.l+1}`+(l.levels[l.pos.l].steps.length>1?`, milestone ${l.pos.s+1}`:''),text:L.stepText(x,l,l.levels[l.pos.l].steps[l.pos.s])});l.stay='';if(n){l.pos=n;l.since=Date.now()}else l.done=1});U.sheet=null;const s=live(),it=s?.items.find(i=>i.id===U.p.item);if(it&&U.v==='log'){U.d=draftFor(s,it);checkUp(s,it)}render();if(!U.sheet)toast('Moved up')},
 finish(){go('finish',{},{note:''})},
-saveW(){const s=clone(live());s.end=Date.now();s.note=U.d.note||'';s.items=s.items.filter(i=>i.entries.length);if(!s.items.length)return fail('Log something first, or discard this workout'),toast('Nothing logged yet');saveS(s);home('prog');toast('Workout saved')},
+saveW(){const s=clone(live());s.end=Date.now();s.note=U.d.note||'';s.items=s.items.filter(i=>i.entries.length);if(!s.items.length)return fail('Log something first, or discard this workout'),toast('Nothing logged yet');saveS(s);home('prog');go('se',{id:s.id});toast('Workout saved')},
 discard(){sure(()=>{del(live().id);home('start')})},
 editE(i){const s=live(),it=s.items.find(q=>q.id===U.p.item);X.edit(s.id,it,+i)},editH(j){const[a,b]=j.split(',');const s=get(U.p.id);X.edit(s.id,s.items.find(q=>q.id===a),+b)},
 edit(se,it,i){const e=clone(it.entries[i]);e.sg=e.load<0?'-':'+';if(e.load!=null)e.load=Math.abs(e.load);U.sheet={t:'entry',se,it:it.id,i,e};render()},
@@ -617,10 +629,11 @@ async bk(){const data=JSON.stringify({app:'GainzTracker',v:1,at:Date.now(),recor
   if(self.claude?.use){try{const d=await claude.use('downloads');if(d){await d.save({filename,data});return toast('Backup saved')}}catch{}U.sheet={t:'text',title:'Backup',v:data,p:'Copy this text and keep it in a file ending in .json.'};return render()}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();toast('Backup saved')},
 hist(){const s=live(),it=s?.items.find(i=>i.id===U.p.item);if(!it)return;U.sheet={t:'hist',ex:it.ex,name:it.name,not:s.id};render()},
+cal(id){calAdd(id)},
 rec(){const s=live(),it=s?.items.find(i=>i.id===U.p.item);if(!it)return;const n=s.items.filter(i=>i.ex===it.ex).reduce((a,i)=>a+i.entries.length,0)+1;camOn({title:vidTitle(n,it.name)})},
 camX(){camOff()},camFlip(){if(cam?.rec)return;ls.set('gt.cam',(ls.get('gt.cam')||'environment')==='user'?'environment':'user');camOn({title:cam.title})},
 camGo(){if(!cam?.stream)return;if(cam.rec){if(cam.rec.state==='recording')cam.rec.stop()}else try{camStart()}catch(e){camOff();toast('This browser could not record')}},
-vidUp(id){const v=vids.find(q=>q.id===id);if(v)YT_ID?vidUpload(v):vidShare(v)},vidSave(id){const v=vids.find(q=>q.id===id);if(v)vidSave(v)},
+vidUp(id){const v=vids.find(q=>q.id===id);if(v)G_ID?vidUpload(v):vidShare(v)},vidSave(id){const v=vids.find(q=>q.id===id);if(v)vidSave(v)},
 vidLink(id){const v=vids.find(q=>q.id===id);navigator.clipboard?.writeText(v.url).then(()=>toast('Link copied'),()=>{})},
 vidDel(id){const v=vids.find(q=>q.id===id);if(!v||v.busy!=null)return;vids=vids.filter(q=>q!==v);render();vdb('readwrite',o=>o.delete(id)).catch(()=>{});toast('Removed',()=>vidPut(v).then(()=>render()))},
 async install(){if(ask){const a=ask;ask=null;a.prompt();try{await a.userChoice}catch{}return render()}U.sheet={t:'install'};render()},
@@ -643,7 +656,7 @@ SH.hist=q=>{const ss=done().filter(s=>s.id!==q.not&&s.items.some(i=>i.ex===q.ex&
 return`<h1>${h(q.name)}</h1>${ss.length?ss.map(s=>{const g=[];for(const i of s.items)if(i.ex===q.ex)for(const e of i.entries){const k=e.tag||'',l=g.at(-1);const t=h(entryText(i,e))+(e.fail?' to failure':'')+(e.hit?' ✓':'');l&&l.k===k?l.t.push(t):g.push({k,t:[t]})}
 const extra=[s.name,cond(s),s.bw?'Body weight '+s.bw:''].filter(Boolean).join('. ');
 return`<section class="hs"><b>${h(dt(s.start))}</b>${g.map(x=>`<div>${x.t.map(t=>`<span>${t}</span>`).join('')}</div>${x.k?`<small>${h(x.k)}</small>`:''}`).join('')}<small>${h(extra)}</small>${s.note?`<small>${h(s.note)}</small>`:''}</section>`}).join(''):'<p>No finished sessions with this exercise yet.</p>'}<div class="hc">${btn('Back to workout','close')}</div>`};
-SH.vid=q=>{const v=vids.find(o=>o.id===q.v);if(!v)return`<p>That video was removed.</p>${btn('Close','close')}`;return`<h1>${isIOS?'Set recorded':'Saved to your phone'}</h1><p>${h(v.title)}<br>${h(vidInfo(v))}</p>${btn(YT_ID?'Upload to YouTube as unlisted':'Share to YouTube','vidUp',v.id,'g')}${YT_ID?'':'<p style="margin:10px 0 0;font-size:14px">Your title is copied when you share. Paste it in YouTube and choose Unlisted.</p>'}${isIOS?`<div style="height:10px"></div>${btn('Save to Photos','vidSave',v.id)}`:''}${btn('Back to workout','close',null,'q')}<p style="font-size:14px;margin:0;text-align:center">You can also send it later from Library, Videos.</p>`};
+SH.vid=q=>{const v=vids.find(o=>o.id===q.v);if(!v)return`<p>That video was removed.</p>${btn('Close','close')}`;return`<h1>${isIOS?'Set recorded':'Saved to your phone'}</h1><p>${h(v.title)}<br>${h(vidInfo(v))}</p>${btn(G_ID?'Upload to YouTube as unlisted':'Share to YouTube','vidUp',v.id,'g')}${G_ID?'':'<p style="margin:10px 0 0;font-size:14px">Your title is copied when you share. Paste it in YouTube and choose Unlisted.</p>'}${isIOS?`<div style="height:10px"></div>${btn('Save to Photos','vidSave',v.id)}`:''}${btn('Back to workout','close',null,'q')}<p style="font-size:14px;margin:0;text-align:center">You can also send it later from Library, Videos.</p>`};
 SH.install=()=>`<h1>Add to your home screen</h1><p>${isIOS?'In Safari, tap the Share button, then Add to Home Screen, then Add.':isPhone?'In Chrome, tap the three dots at the top right, then Add to Home screen, then Install.':'In Chrome, use the install icon at the right of the address bar. On a phone, open this same page there.'}</p><p>${isIOS?'Do this before logging anything. The home screen app keeps its own data, separate from Safari.':'Then open GainzTracker from its icon.'}</p>${btn('Close','close',null,'q')}`;
 SH.text=q=>`<h1>${h(q.title)}</h1><p>${h(q.p)}</p><textarea id="out" readonly rows="8">${h(q.v)}</textarea><div class="btns">${btn('Close','close',null,'q')}${btn('Copy','copy',null,'g')}</div>`;
 
